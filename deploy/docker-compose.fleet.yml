@@ -1,0 +1,74 @@
+# =============================================================================
+#  SWOP Marketplace — fleet override
+#
+#  Merged on top of docker-compose.yml by the fleet provisioner:
+#    docker compose -f docker-compose.yml -f docker-compose.fleet.yml \
+#      --env-file .env -p swop up -d --force-recreate
+#
+#  What it adds
+#    * pinned images: swop/api + swop/web at ${FLEET_IMAGE_TAG} (the git sha),
+#      nginx:1.27-alpine and redis:7-alpine (pinned tags, never :latest)
+#    * fleet.managed / fleet.slug labels so the janitor, teardown and logs
+#      tooling find the containers
+#    * hard resource caps and json-file log caps
+#
+#  Caps follow the registry resources block (memoryMb=1024, cpus=1.0):
+#    api 1024m/1.0   web 512m/0.75   redis 128m/0.2   nginx 128m/0.2
+# =============================================================================
+
+services:
+  api:
+    image: swop/api:${FLEET_IMAGE_TAG:-latest}
+    labels:
+      fleet.managed: "true"
+      fleet.slug: "swop"
+    mem_limit: 1024m
+    cpus: 1.0
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    image: swop/web:${FLEET_IMAGE_TAG:-latest}
+    labels:
+      fleet.managed: "true"
+      fleet.slug: "swop"
+    mem_limit: 512m
+    cpus: 0.75
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis:
+    image: redis:7-alpine
+    labels:
+      fleet.managed: "true"
+      fleet.slug: "swop"
+    mem_limit: 128m
+    cpus: 0.2
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  nginx:
+    image: nginx:1.27-alpine
+    labels:
+      fleet.managed: "true"
+      fleet.slug: "swop"
+    mem_limit: 128m
+    cpus: 0.2
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

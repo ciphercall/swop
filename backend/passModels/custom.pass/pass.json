@@ -1,0 +1,24 @@
+{
+  "formatVersion" : 1,
+  "passTypeIdentifier" : "pass.com.swop.wallet",
+  "serialNumber" : "nmyuxofgna",
+  "teamIdentifier" : "SWOPTEAM01",
+  "webServiceURL" : "https://swopme.co",
+  "authenticationToken" : "",
+  "relevantDate" : "2030-12-08T13:00-08:00",
+  "barcode" : {
+    "message" : "123456789",
+    "format" : "PKBarcodeFormatPDF417",
+    "messageEncoding" : "iso-8859-1"
+  },
+  "organizationName" : "Swop Technologies",
+  "description" : "Swop Pass",
+  "foregroundColor" : "rgb(100, 149, 237)",
+  "backgroundColor" : "rgb(255, 255, 255)",
+  "eventTicket" : {
+    "primaryFields" : [
+    ],
+	"secondaryFields" : [
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+version: '3'
+services:
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - '3000:80'
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+  swop-app:
+    build: .
+    environment:
+      - PORT=3000
+  redis:
+    image: redis

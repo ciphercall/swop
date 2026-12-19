@@ -1,0 +1,29 @@
+# Dependencies are installed inside the image from package-lock.json
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build output is produced inside the image
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Never send secrets or local env files into the build context
+.env
+.env.*
+*.pem
+.git
+.gitignore
+
+# Docker / editor noise
+Dockerfile
+docker-compose*
+.dockerignore
+.vscode
+.idea
+.DS_Store
+README.md

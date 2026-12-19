@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Hello!</title>
+</head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.3/socket.io.js"></script>
+<script>
+  const socket = io('http://localhost:8081/');
+  socket.on("connection", () => {
+      console.log(engine.transport.name); // in most cases, prints "polling"
+    });
+</script>
+
+<body>Integrating Socket.io with Node.js and Express</body>
+
+</html>

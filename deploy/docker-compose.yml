@@ -1,0 +1,168 @@
+# =============================================================================
+#  SWOP Marketplace — fleet base stack (slug: swop, host: swop.ciphercall.dev)
+#
+#   nginx :80 -> 127.0.0.1:${WEB_PORT:-8103}
+#     ├─ /api/* /socket.io/* /webhook/* /xmtp* /uploads/* /public/* -> api:3000
+#     └─ everything else                                            -> web:3000
+#
+#   api    Express 4 + socket.io + Mongoose 6 (MongoDB)  [image swop/api]
+#   web    Next.js 15 App Router (pages + middleware)    [image swop/web]
+#   redis  compose-local cache, internal only (no host port)
+#
+#  There is NO database container in this stack. The fleet provides the shared
+#  MongoDB (`fleet-mongo`) on the external Docker network `fleet-net`; the
+#  provisioner creates the database/role and injects MONGODB_URI, MONGO_DATABASE,
+#  MONGO_USERNAME, MONGO_PASSWORD into deploy/.env.
+#
+#  Run it exactly like the fleet does (paths relative to this directory):
+#    docker compose -f docker-compose.yml -f docker-compose.fleet.yml \
+#      --env-file .env -p swop up -d
+#
+#  Do not add a top-level `name:` here: the fleet passes `-p <projectName>`.
+# =============================================================================
+
+services:
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: swop/api:${FLEET_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    # Every runtime variable (MONGODB_URI, JWT_SECRET, REDIS_URL, optional
+    # third-party keys, ...) comes from deploy/.env, rendered by the fleet from
+    # deploy/.env.example. Do NOT echo secrets into `environment:` below: values
+    # listed there would override env_file when compose is run without
+    # --env-file.
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Compose-local redis. Kept here as a default; deploy/.env also sets it.
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    volumes:
+      - swop-uploads:/app/uploads
+      - swop-passes:/app/passes
+    expose:
+      - "3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # GET /api/health is unauthenticated, registered before the rate limiter
+      # and does not touch MongoDB or Redis.
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:3000/api/health',r=>{r.resume();process.exit(r.statusCode===200?0:1)}).on('error',()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    logging: &log_caps
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+        # NEXT_PUBLIC_* are inlined at build time (see frontend/Dockerfile).
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://swop.ciphercall.dev}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://swop.ciphercall.dev}
+        NEXT_PUBLIC_IGNORE_BUILD_ERROR: ${NEXT_PUBLIC_IGNORE_BUILD_ERROR:-true}
+        NEXT_PUBLIC_PRIVY_APP_ID: ${NEXT_PUBLIC_PRIVY_APP_ID:-}
+    image: swop/web:${FLEET_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    expose:
+      - "3000"
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      # /login is public (middleware never redirects it); anything below 500
+      # means the Next.js server is rendering.
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:3000/login',r=>{r.resume();process.exit(r.statusCode<500?0:1)}).on('error',()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging: *log_caps
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Internal only — no published host port. Cache only (fail-soft in the API).
+    command: ["redis-server", "--appendonly", "yes", "--save", ""]
+    volumes:
+      - swop-redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *log_caps
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    # Loopback only: the fleet gatekeeper is the single public listener.
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8103}:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_started
+      web:
+        condition: service_started
+    healthcheck:
+      # Same URL the fleet registry probes: GET /api/health through the edge.
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q -O /dev/null http://127.0.0.1/api/health || exit 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *log_caps
+
+networks:
+  default:
+    name: fleet-net
+    external: true
+
+volumes:
+  # Stable names so uploads and generated passes survive `compose down` and any
+  # change of the compose project name.
+  swop-uploads:
+    name: swop-uploads
+  swop-passes:
+    name: swop-passes
+  swop-redis:
+    name: swop-redis

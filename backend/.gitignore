@@ -1,0 +1,41 @@
+# Dependency directories
+node_modules/
+# dotenv environment variables file
+.env
+.env.*
+!.env.example
+# Secrets: never commit credentials / certificates / service accounts
+certs/
+serviceAccountConfig/
+credentials*.json
+purchaseCredential*.json
+serviceAccountConfig*.json
+*.pem
+*.p12
+*.pfx
+*.key
+*.pkpass
+pass.pkpass
+passes/
+# Runtime artifacts
+logs/
+uploads/
+# Personal note file
+NOTE.md
+notecode.js
+# Desktop Services Store
+.DS_Store
+.DS_store
+# app test file
+app.test.js
+# emoji
+emoji.md
+token.js
+update.js
+issue.md
+sol.js
+
+# vscode
+.vscode/
+peanut-protocol.mjs
+sendToken.js

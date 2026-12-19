@@ -1,0 +1,43 @@
+# Dependencies are installed inside the image from package-lock.json
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Never bake secrets or local runtime artifacts into the image.
+.env
+.env.*
+certs
+serviceAccountConfig
+credentials*.json
+purchaseCredential*.json
+*.pem
+*.p12
+*.pfx
+*.key
+*.pkpass
+pass.pkpass
+passes
+logs
+uploads
+
+# Local notes / scratch files that are git-ignored too
+NOTE.md
+notecode.js
+token.js
+update.js
+sol.js
+sendToken.js
+issue.md
+peanut-protocol.mjs
+
+# Repo / docker / editor noise
+.git
+.gitignore
+.github
+.vscode
+.idea
+.DS_Store
+Dockerfile
+docker-compose*
+.dockerignore

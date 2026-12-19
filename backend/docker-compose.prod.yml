@@ -1,0 +1,21 @@
+version: '3'
+services:
+  nginx:
+    ports:
+      - '80:80'
+  swop-app:
+    build:
+      context: .
+      args:
+        NODE_ENV: production
+    environment:
+      - NODE_ENV=production
+    command: node ./src/server.js
+    # command: ["pm2-runtime", "start", "./src/server.js"]
+    # restart: always
+    # healthcheck:
+    #   test: ["CMD", "curl", "-fs", "https://dev.apiswop.co"]
+    #   interval: 1m30s
+    #   timeout: 30s
+    #   retries: 5
+    #   start_period: 30s
